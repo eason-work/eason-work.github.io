@@ -47,7 +47,7 @@ function accounts(device, session, relay) {
       }
       location.reload();
     });
-    b.id='easonSignOut';b.title='登出本站 Google 帳號';
+    b.id='easonSignOut';b.title='登出 EASON（兩站及所有裝置）';
     b.style.cssText='position:fixed;bottom:12px;right:12px;z-index:10000;width:auto;margin:0;padding:5px 10px;border-radius:8px;border:1px solid #7898;background:#163847;color:white;font:13px system-ui;cursor:pointer';
     document.body.append(b);
   }
@@ -58,11 +58,13 @@ function accounts(device, session, relay) {
     box.removeAttribute('data-loading');
     const title=box.querySelector('h1'), detail=box.querySelector('p');
     title.textContent='登入 EASON';
-    detail.textContent='兩站共用 Google 帳號白名單。';
+    detail.textContent='使用已核准的 Google 帳號即可進入兩個網站。';
     box.querySelectorAll('button').forEach(el=>el.hidden=true);
     const row=document.createElement('div');row.style.marginTop='18px';box.append(row);
     const fail=()=>{detail.textContent='驗證未完成或已逾時，請重新登入。';row.replaceChildren(button('再試一次',()=>location.reload()));};
     try{
+      // GSI verifies the HTTPS origin. Never send a page path or query to Google.
+      document.querySelector('meta[name=referrer]').content='strict-origin';
       const {client,nonce}=await send('google-start');
       if(!client||!nonce)throw Error();
       await new Promise((resolve,reject)=>{
@@ -108,12 +110,11 @@ function accounts(device, session, relay) {
   frame.title='訪問驗證';
   const button=document.querySelector('button');
   const states={
-    restricted:['此帳號尚無工程站權限','請由管理者在網站訪問管理勾選工程站。'],
     seen:['申請訪問','此處僅供核准訪問者使用。系統會記錄來訪時間、公網 IP 與瀏覽器類型。','申請訪問'],
     denied:['申請未獲核准','如仍需查閱，請重新申請。','重新申請'],
-    pending:['等待核准','申請已送出。管理者核准後，這個頁面會自動開啟。'],
+    pending:['等待核准','申請已送出。核准後兩站都能使用，這個頁面會自動開啟。'],
     expired:['訪問已到期','請重新申請本次訪問。','重新申請'],
-    block:['無法訪問','這個裝置目前未獲准訪問。'],
+    block:['無法訪問','目前無法訪問 EASON。'],
     storage:['瀏覽器無法儲存訪問權限','請允許此網站使用瀏覽器儲存空間，再重新整理。','重新整理'],
     busy:['申請次數過多','請稍後再試。','重新整理'],
     unavailable:['暫時無法連線','請稍後再試。','重新整理']
@@ -130,7 +131,7 @@ function accounts(device, session, relay) {
     button.hidden=!action;
     button.textContent=action||'';
     button.onclick=()=>action==='重新整理'?location.reload():send('apply');
-    if(['pending','new','seen','denied','expired','block','restricted'].includes(status)){
+    if(['pending','new','seen','denied','expired','block'].includes(status)){
       timer=setTimeout(()=>send('status'),status==='pending'?5000:30000);
     }
   }
@@ -152,7 +153,7 @@ function accounts(device, session, relay) {
   }
   function loading(){
     document.querySelector('h1').textContent='正在載入工程圖譜';
-    document.querySelector('p').textContent='裝置已核准，正在下載工程資料。';
+    document.querySelector('p').textContent='已核准，正在下載工程資料。';
   }
   function render(files){
     const doc=new DOMParser().parseFromString(files['index.html'],'text/html');
