@@ -1,6 +1,9 @@
 (() => {
   'use strict';
   const origin='https://easonagents-share.pages.dev';
+  const result=/^#work-result=([0-9a-f]{64}|unlinked|unavailable)$/.exec(location.hash)?.[1];
+  if(result)history.replaceState(null,'',location.pathname);
+  let checked=!!result;
   const frame=document.createElement('iframe');
   frame.hidden=true;
   frame.title='訪問驗證';
@@ -29,7 +32,7 @@
   function send(type){
     clearTimeout(timer);clearTimeout(deadline);
     expected=type;button.hidden=true;
-    frame.contentWindow.postMessage(type,origin);
+    frame.contentWindow.postMessage(type==='link'?{type,code:result}:type,origin);
     deadline=setTimeout(()=>show('unavailable'),22000);
   }
   function render(files){
@@ -56,7 +59,18 @@
     if(event.origin!==origin||event.source!==frame.contentWindow||!msg||msg.type!==expected)return;
     clearTimeout(deadline);
     expected=null;
-    if(msg.type==='ready')return send('visit');
+    if(msg.type==='ready')return send(result?.length===64?'link':'visit');
+    if(msg.type==='link'){
+      if(msg.status!=='allow')return show('unavailable');
+      return send('visit');
+    }
+    if(msg.type==='visit'&&['new','seen','pending'].includes(msg.status)){
+      if(result==='unavailable')return show('unavailable');
+      if(!checked&&self===top&&typeof msg.challenge==='string'&&/^[a-f0-9]{64}$/.test(msg.challenge)){
+        checked=true;
+        return location.replace('https://eason-nno.github.io/work-auth.html#'+msg.challenge);
+      }
+    }
     if(!['once','allow'].includes(msg.status))return show(msg.status==='new'?'seen':msg.status);
     if(!open){
       if(msg.type!=='read')return send('read');
