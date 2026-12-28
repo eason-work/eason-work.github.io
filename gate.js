@@ -41,8 +41,9 @@
     const icon=document.createElement('link');
     icon.rel='icon';icon.href=url('mark.svg','image/svg+xml');
     const js=document.createElement('script');
-    js.src=url('atlas.js','text/javascript');
-    js.onerror=()=>location.reload();
+    const source=files['atlas.js'].replace('src="mark.svg"','src="'+icon.href+'"');
+    js.src=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+    js.onerror=()=>{document.body.textContent='載入失敗，請重新整理頁面。';};
     document.title=doc.title;
     document.head.append(css,icon);
     document.getElementById('lobby').remove();
